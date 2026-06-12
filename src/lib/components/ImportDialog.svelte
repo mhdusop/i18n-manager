@@ -1,12 +1,20 @@
 <script lang="ts">
 	import { translations } from '$lib/stores/translations.svelte';
-	import { Upload, X, FolderOpen } from 'lucide-svelte';
+	import { Button } from '$lib/components/ui/button';
+	import * as Dialog from '$lib/components/ui/dialog';
+	import { Upload, FolderOpen, AlertCircle } from 'lucide-svelte';
 
 	let { onClose }: { onClose: () => void } = $props();
 
 	let idText = $state('');
 	let enText = $state('');
 	let error = $state('');
+	let open = $state(true);
+
+	function handleClose() {
+		open = false;
+		onClose();
+	}
 
 	function handleImport() {
 		error = '';
@@ -14,7 +22,7 @@
 			const idJson = idText.trim() ? JSON.parse(idText) : {};
 			const enJson = enText.trim() ? JSON.parse(enText) : {};
 			translations.load(idJson, enJson);
-			onClose();
+			handleClose();
 		} catch {
 			error = 'Invalid JSON — please check the format.';
 		}
@@ -33,27 +41,30 @@
 	}
 </script>
 
-<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-	<div class="w-full max-w-2xl rounded-xl border border-border bg-card p-6 shadow-xl">
-		<div class="mb-5 flex items-center justify-between">
-			<div>
-				<h2 class="text-base font-semibold text-foreground">Import Translation Files</h2>
-				<p class="text-sm text-muted-foreground">Paste JSON or upload .json files</p>
-			</div>
-			<button onclick={onClose} class="text-muted-foreground hover:text-foreground">
-				<X class="size-5" />
-			</button>
-		</div>
+<Dialog.Root {open} onOpenChange={(v: string) => !v && handleClose()}>
+	<Dialog.Content class="max-w-2xl">
+		<Dialog.Header>
+			<Dialog.Title>Import Translation Files</Dialog.Title>
+			<Dialog.Description>Paste JSON content or upload .json files</Dialog.Description>
+		</Dialog.Header>
 
-		<div class="grid grid-cols-2 gap-4">
-			{#each [{ lang: 'id', label: 'Indonesian (id.json)', text: idText, set: (v: string) => idText = v }, { lang: 'en', label: 'English (en.json)', text: enText, set: (v: string) => enText = v }] as col}
-				<div>
-					<div class="mb-1.5 flex items-center justify-between">
-						<label class="text-sm font-medium text-foreground">{col.label}</label>
-						<label class="flex cursor-pointer items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+		<div class="grid grid-cols-2 gap-4 py-2">
+			{#each ([
+				{ lang: 'id' as const, label: 'Indonesian (id.json)', get text() { return idText; }, set(v: string) { idText = v; } },
+				{ lang: 'en' as const, label: 'English (en.json)', get text() { return enText; }, set(v: string) { enText = v; } }
+			]) as col}
+				<div class="space-y-1.5">
+					<div class="flex items-center justify-between">
+						<span class="text-sm font-medium text-foreground">{col.label}</span>
+						<label class="flex cursor-pointer items-center gap-1 text-xs text-brand hover:underline">
 							<FolderOpen class="size-3.5" />
 							Browse
-							<input type="file" accept=".json" class="hidden" onchange={(e) => handleFileUpload(col.lang as 'id' | 'en', e)} />
+							<input
+								type="file"
+								accept=".json"
+								class="hidden"
+								onchange={(e) => handleFileUpload(col.lang, e)}
+							/>
 						</label>
 					</div>
 					<textarea
@@ -61,30 +72,25 @@
 						placeholder={'{"key": "value"}'}
 						value={col.text}
 						oninput={(e) => col.set((e.target as HTMLTextAreaElement).value)}
-						class="w-full rounded border border-border bg-secondary px-3 py-2 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring resize-none"
+						class="w-full resize-none rounded-md border border-border bg-muted/30 px-3 py-2 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
 					></textarea>
 				</div>
 			{/each}
 		</div>
 
 		{#if error}
-			<p class="mt-2 text-sm text-red-400">{error}</p>
+			<div class="flex items-center gap-2 rounded-lg bg-danger/10 px-3 py-2 text-xs text-danger">
+				<AlertCircle class="size-4 shrink-0" />
+				{error}
+			</div>
 		{/if}
 
-		<div class="mt-4 flex justify-end gap-2">
-			<button
-				onclick={onClose}
-				class="rounded border border-border px-4 py-2 text-sm text-muted-foreground hover:bg-accent transition-colors"
-			>
-				Cancel
-			</button>
-			<button
-				onclick={handleImport}
-				class="flex items-center gap-2 rounded bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-			>
+		<Dialog.Footer>
+			<Button variant="outline" onclick={handleClose}>Cancel</Button>
+			<Button onclick={handleImport}>
 				<Upload class="size-4" />
 				Import
-			</button>
-		</div>
-	</div>
-</div>
+			</Button>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>

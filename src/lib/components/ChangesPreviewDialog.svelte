@@ -2,7 +2,11 @@
 	import { translations } from '$lib/stores/translations.svelte';
 	import type { ChangeEntry } from '$lib/types';
 	import { cn } from '$lib/utils';
-	import { X, Plus, Pencil, Trash2, Save, AlertTriangle } from 'lucide-svelte';
+	import { Button } from '$lib/components/ui/button';
+	import { Badge } from '$lib/components/ui/badge';
+	import { ScrollArea } from '$lib/components/ui/scroll-area';
+	import * as Dialog from '$lib/components/ui/dialog';
+	import { Plus, Pencil, Trash2, Save, AlertTriangle } from 'lucide-svelte';
 
 	let { onClose, onConfirm }: { onClose: () => void; onConfirm: () => void } = $props();
 
@@ -11,136 +15,140 @@
 	const modified = $derived(changes.filter((c) => c.type === 'modified'));
 	const deleted = $derived(changes.filter((c) => c.type === 'deleted'));
 
-	const LANG_LABELS = { id: 'ID', en: 'EN' };
-
 	function typeConfig(type: ChangeEntry['type']) {
-		if (type === 'added') return { label: 'Added', color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20', icon: Plus };
-		if (type === 'modified') return { label: 'Modified', color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/20', icon: Pencil };
-		return { label: 'Deleted', color: 'text-red-400', bg: 'bg-red-500/10 border-red-500/20', icon: Trash2 };
+		if (type === 'added') return { label: 'Added', badgeVariant: 'success' as const, icon: Plus };
+		if (type === 'modified') return { label: 'Modified', badgeVariant: 'warning' as const, icon: Pencil };
+		return { label: 'Deleted', badgeVariant: 'danger' as const, icon: Trash2 };
+	}
+
+	let open = $state(true);
+
+	function handleClose() {
+		open = false;
+		onClose();
 	}
 </script>
 
-<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
-	<div class="flex h-[80vh] w-full max-w-2xl flex-col rounded-xl border border-border bg-card shadow-2xl">
-		<!-- Header -->
-		<div class="flex items-center justify-between border-b border-border px-5 py-4">
-			<div>
-				<h2 class="text-base font-semibold text-foreground">Preview Changes</h2>
-				<p class="text-sm text-muted-foreground">
-					{changes.length} change{changes.length !== 1 ? 's' : ''} will be saved to sigma-frontend
-				</p>
-			</div>
-			<button onclick={onClose} class="text-muted-foreground hover:text-foreground">
-				<X class="size-5" />
-			</button>
-		</div>
+<Dialog.Root {open} onOpenChange={(v: string) => !v && handleClose()}>
+	<Dialog.Content class="flex h-[80vh] max-h-[80vh] w-full max-w-2xl flex-col gap-0 p-0">
+		<Dialog.Header class="border-b border-border px-5 py-4">
+			<Dialog.Title>Preview Changes</Dialog.Title>
+			<Dialog.Description>
+				{changes.length} change{changes.length !== 1 ? 's' : ''} will be saved to sigma-frontend
+			</Dialog.Description>
+		</Dialog.Header>
 
 		{#if changes.length === 0}
-			<div class="flex flex-1 flex-col items-center justify-center gap-2 text-center">
-				<AlertTriangle class="size-8 text-muted-foreground" />
-				<p class="text-sm font-medium text-foreground">No changes to save</p>
-				<p class="text-xs text-muted-foreground">Edit some keys first before saving.</p>
+			<div class="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+				<div class="flex size-12 items-center justify-center rounded-full bg-muted">
+					<AlertTriangle class="size-6 text-muted-foreground" />
+				</div>
+				<div>
+					<p class="font-medium text-foreground">No changes to save</p>
+					<p class="mt-0.5 text-sm text-muted-foreground">Edit some keys first before saving.</p>
+				</div>
 			</div>
 		{:else}
 			<!-- Summary bar -->
-			<div class="flex gap-4 border-b border-border px-5 py-2.5">
+			<div class="flex items-center gap-3 border-b border-border px-5 py-2.5">
 				{#if added.length > 0}
-					<span class="flex items-center gap-1.5 text-xs text-emerald-400">
-						<Plus class="size-3.5" />
+					<Badge variant="success" class="gap-1.5">
+						<Plus class="size-3" />
 						{added.length} added
-					</span>
+					</Badge>
 				{/if}
 				{#if modified.length > 0}
-					<span class="flex items-center gap-1.5 text-xs text-amber-400">
-						<Pencil class="size-3.5" />
+					<Badge variant="warning" class="gap-1.5">
+						<Pencil class="size-3" />
 						{modified.length} modified
-					</span>
+					</Badge>
 				{/if}
 				{#if deleted.length > 0}
-					<span class="flex items-center gap-1.5 text-xs text-red-400">
-						<Trash2 class="size-3.5" />
+					<Badge variant="danger" class="gap-1.5">
+						<Trash2 class="size-3" />
 						{deleted.length} deleted
-					</span>
+					</Badge>
 				{/if}
 			</div>
 
-			<!-- Change list -->
-			<div class="flex-1 overflow-y-auto p-4 space-y-2">
-				{#each changes as change}
-					{@const cfg = typeConfig(change.type)}
-					{@const Icon = cfg.icon}
-					<div class={cn('rounded-lg border p-3', cfg.bg)}>
-						<div class="mb-2 flex items-center gap-2">
-							<Icon class={cn('size-3.5 shrink-0', cfg.color)} />
-							<span class="font-mono text-xs font-medium text-foreground">{change.key}</span>
-							<span class={cn('ml-auto text-xs font-medium', cfg.color)}>{cfg.label}</span>
-						</div>
+			<!-- Changes list -->
+			<ScrollArea class="flex-1 p-4">
+				<div class="space-y-2">
+					{#each changes as change}
+						{@const cfg = typeConfig(change.type)}
+						{@const Icon = cfg.icon}
+						<div class={cn(
+							'rounded-lg border p-3',
+							change.type === 'added' && 'border-success/20 bg-success/5',
+							change.type === 'modified' && 'border-warning/20 bg-warning/5',
+							change.type === 'deleted' && 'border-danger/20 bg-danger/5'
+						)}>
+							<div class="mb-2 flex items-center gap-2">
+								<Icon class={cn(
+									'size-3.5 shrink-0',
+									change.type === 'added' && 'text-success',
+									change.type === 'modified' && 'text-warning',
+									change.type === 'deleted' && 'text-danger'
+								)} />
+								<span class="flex-1 break-all font-mono text-xs font-medium text-foreground">{change.key}</span>
+								<Badge variant={cfg.badgeVariant} class="shrink-0 text-xs">{cfg.label}</Badge>
+							</div>
 
-						{#if change.type === 'added'}
-							<div class="space-y-1">
-								{#each Object.entries(change.after) as [lang, val]}
-									{#if val}
-										<div class="flex items-start gap-2">
-											<span class="mt-0.5 w-5 shrink-0 text-xs font-bold uppercase text-emerald-500">{lang}</span>
-											<span class="rounded bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs text-emerald-300">+ {val}</span>
-										</div>
-									{/if}
-								{/each}
-							</div>
-						{:else if change.type === 'deleted'}
-							<div class="space-y-1">
-								{#each Object.entries(change.before) as [lang, val]}
-									{#if val}
-										<div class="flex items-start gap-2">
-											<span class="mt-0.5 w-5 shrink-0 text-xs font-bold uppercase text-red-500">{lang}</span>
-											<span class="rounded bg-red-500/10 px-1.5 py-0.5 font-mono text-xs text-red-300 line-through">- {val}</span>
-										</div>
-									{/if}
-								{/each}
-							</div>
-						{:else}
-							<!-- modified: show before → after per language -->
-							<div class="space-y-1.5">
-								{#each ['id', 'en'] as lang}
-									{@const before = change.before[lang as 'id' | 'en']}
-									{@const after = change.after[lang as 'id' | 'en']}
-									{#if before !== after}
-										<div class="flex items-start gap-2">
-											<span class="mt-0.5 w-5 shrink-0 text-xs font-bold uppercase text-muted-foreground">{lang}</span>
-											<div class="flex flex-1 flex-col gap-0.5">
-												{#if before}
-													<span class="rounded bg-red-500/10 px-1.5 py-0.5 font-mono text-xs text-red-300 line-through">- {before}</span>
-												{/if}
-												{#if after}
-													<span class="rounded bg-emerald-500/10 px-1.5 py-0.5 font-mono text-xs text-emerald-300">+ {after}</span>
-												{/if}
+							{#if change.type === 'added'}
+								<div class="space-y-1">
+									{#each Object.entries(change.after) as [lang, val]}
+										{#if val}
+											<div class="flex items-start gap-2">
+												<span class="mt-0.5 w-5 shrink-0 text-xs font-bold uppercase text-success">{lang}</span>
+												<span class="rounded bg-success/10 px-1.5 py-0.5 font-mono text-xs text-success">+ {val}</span>
 											</div>
-										</div>
-									{/if}
-								{/each}
-							</div>
-						{/if}
-					</div>
-				{/each}
-			</div>
+										{/if}
+									{/each}
+								</div>
+							{:else if change.type === 'deleted'}
+								<div class="space-y-1">
+									{#each Object.entries(change.before) as [lang, val]}
+										{#if val}
+											<div class="flex items-start gap-2">
+												<span class="mt-0.5 w-5 shrink-0 text-xs font-bold uppercase text-danger">{lang}</span>
+												<span class="rounded bg-danger/10 px-1.5 py-0.5 font-mono text-xs text-danger line-through">- {val}</span>
+											</div>
+										{/if}
+									{/each}
+								</div>
+							{:else}
+								<div class="space-y-1.5">
+									{#each (['id', 'en'] as const) as lang}
+										{@const before = change.before[lang]}
+										{@const after = change.after[lang]}
+										{#if before !== after}
+											<div class="flex items-start gap-2">
+												<span class="mt-0.5 w-5 shrink-0 text-xs font-bold uppercase text-muted-foreground">{lang}</span>
+												<div class="flex flex-1 flex-col gap-0.5">
+													{#if before}
+														<span class="rounded bg-danger/10 px-1.5 py-0.5 font-mono text-xs text-danger line-through">- {before}</span>
+													{/if}
+													{#if after}
+														<span class="rounded bg-success/10 px-1.5 py-0.5 font-mono text-xs text-success">+ {after}</span>
+													{/if}
+												</div>
+											</div>
+										{/if}
+									{/each}
+								</div>
+							{/if}
+						</div>
+					{/each}
+				</div>
+			</ScrollArea>
 		{/if}
 
-		<!-- Footer -->
-		<div class="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
-			<button
-				onclick={onClose}
-				class="rounded border border-border px-4 py-2 text-sm text-muted-foreground hover:bg-accent transition-colors"
-			>
-				Cancel
-			</button>
-			<button
-				onclick={onConfirm}
-				disabled={changes.length === 0}
-				class="flex items-center gap-2 rounded bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
-			>
+		<Dialog.Footer class="border-t border-border px-5 py-3">
+			<Button variant="outline" onclick={handleClose}>Cancel</Button>
+			<Button onclick={onConfirm} disabled={changes.length === 0}>
 				<Save class="size-4" />
 				Confirm & Save
-			</button>
-		</div>
-	</div>
-</div>
+			</Button>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>

@@ -1,13 +1,22 @@
 <script lang="ts">
 	import { translations } from '$lib/stores/translations.svelte';
-	import { Download, X, Copy, Check } from 'lucide-svelte';
+	import { Button } from '$lib/components/ui/button';
+	import * as Dialog from '$lib/components/ui/dialog';
+	import { cn } from '$lib/utils';
+	import { Download, Copy, Check } from 'lucide-svelte';
 
 	let { onClose }: { onClose: () => void } = $props();
 
 	let activeLang = $state<'id' | 'en'>('id');
 	let copied = $state(false);
+	let open = $state(true);
 
-	let output = $derived(translations.exportJson(activeLang));
+	const output = $derived(translations.exportJson(activeLang));
+
+	function handleClose() {
+		open = false;
+		onClose();
+	}
 
 	function downloadJson() {
 		const blob = new Blob([output], { type: 'application/json' });
@@ -26,20 +35,23 @@
 	}
 </script>
 
-<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-	<div class="w-full max-w-xl rounded-xl border border-border bg-card p-6 shadow-xl">
-		<div class="mb-4 flex items-center justify-between">
-			<h2 class="text-base font-semibold text-foreground">Export Translations</h2>
-			<button onclick={onClose} class="text-muted-foreground hover:text-foreground">
-				<X class="size-5" />
-			</button>
-		</div>
+<Dialog.Root {open} onOpenChange={(v: string) => !v && handleClose()}>
+	<Dialog.Content class="max-w-xl">
+		<Dialog.Header>
+			<Dialog.Title>Export Translations</Dialog.Title>
+			<Dialog.Description>Download or copy translation files</Dialog.Description>
+		</Dialog.Header>
 
-		<div class="mb-3 flex rounded border border-border overflow-hidden">
-			{#each ['id', 'en'] as lang}
+		<div class="flex overflow-hidden rounded-md border border-border">
+			{#each (['id', 'en'] as const) as lang}
 				<button
-					onclick={() => (activeLang = lang as 'id' | 'en')}
-					class="flex-1 py-2 text-sm transition-colors {activeLang === lang ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent'}"
+					onclick={() => (activeLang = lang)}
+					class={cn(
+						'flex-1 py-2 text-sm font-medium transition-colors',
+						activeLang === lang
+							? 'bg-brand text-white'
+							: 'text-muted-foreground hover:bg-accent'
+					)}
 				>
 					{lang === 'id' ? 'Indonesian (id.json)' : 'English (en.json)'}
 				</button>
@@ -50,29 +62,23 @@
 			readonly
 			rows={14}
 			value={output}
-			class="w-full rounded border border-border bg-secondary px-3 py-2 font-mono text-xs text-foreground focus:outline-none resize-none"
+			class="w-full resize-none rounded-md border border-border bg-muted/30 px-3 py-2 font-mono text-xs text-foreground focus:outline-none"
 		></textarea>
 
-		<div class="mt-4 flex justify-end gap-2">
-			<button
-				onclick={copyToClipboard}
-				class="flex items-center gap-2 rounded border border-border px-3 py-2 text-sm text-muted-foreground hover:bg-accent transition-colors"
-			>
+		<Dialog.Footer>
+			<Button variant="outline" onclick={copyToClipboard}>
 				{#if copied}
-					<Check class="size-4 text-emerald-500" />
+					<Check class="size-4 text-success" />
 					Copied!
 				{:else}
 					<Copy class="size-4" />
 					Copy
 				{/if}
-			</button>
-			<button
-				onclick={downloadJson}
-				class="flex items-center gap-2 rounded bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-			>
+			</Button>
+			<Button onclick={downloadJson}>
 				<Download class="size-4" />
-				Download
-			</button>
-		</div>
-	</div>
-</div>
+				Download {activeLang}.json
+			</Button>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>

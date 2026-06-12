@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { translations } from '$lib/stores/translations.svelte';
-	import { CheckCircle, Wand2 } from 'lucide-svelte';
-
-	const LANG_LABELS: Record<string, string> = { id: 'Indonesian', en: 'English' };
+	import { Button } from '$lib/components/ui/button';
+	import { Badge } from '$lib/components/ui/badge';
+	import { Card, CardContent } from '$lib/components/ui/card';
+	import { Input } from '$lib/components/ui/input';
+	import { CheckCircle, Pencil } from 'lucide-svelte';
 
 	let editingKey = $state<string | null>(null);
 	let editValues = $state<Record<string, string>>({});
@@ -20,90 +22,96 @@
 	}
 </script>
 
-<div class="flex h-full flex-col">
-	<div class="border-b border-border px-6 py-4">
+<div class="flex h-full flex-col overflow-hidden">
+	<!-- Header -->
+	<div class="border-b border-border bg-card/30 px-6 py-4">
 		<div class="flex items-center justify-between">
 			<div>
-				<h1 class="text-xl font-semibold text-foreground">Missing Translations</h1>
-				<p class="text-sm text-muted-foreground">
-					{translations.missingKeys.length} keys need attention
+				<h1 class="text-lg font-semibold text-foreground">Missing Translations</h1>
+				<p class="mt-0.5 text-sm text-muted-foreground">
+					{translations.missingKeys.length} key{translations.missingKeys.length !== 1 ? 's' : ''} need attention
 				</p>
 			</div>
 			{#if translations.missingKeys.length > 0}
-				<button class="flex items-center gap-2 rounded border border-border px-3 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground transition-colors">
-					<Wand2 class="size-4" />
-					Auto-suggest All
-				</button>
+				<Badge variant="warning">{translations.missingKeys.length} missing</Badge>
 			{/if}
 		</div>
 	</div>
 
+	<!-- Content -->
 	<div class="flex-1 overflow-y-auto p-6">
 		{#if translations.missingKeys.length === 0}
 			<div class="flex h-48 flex-col items-center justify-center gap-3 text-center">
-				<CheckCircle class="size-10 text-emerald-500" />
+				<div class="flex size-14 items-center justify-center rounded-full bg-success/10">
+					<CheckCircle class="size-7 text-success" />
+				</div>
 				<div>
-					<p class="font-medium text-foreground">All translations complete!</p>
-					<p class="text-sm text-muted-foreground">Every key has values for all languages.</p>
+					<p class="font-semibold text-foreground">All translations complete!</p>
+					<p class="mt-0.5 text-sm text-muted-foreground">Every key has values for all languages.</p>
 				</div>
 			</div>
 		{:else}
 			<div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
 				{#each translations.missingKeys as entry}
-					<div class="rounded-lg border border-amber-500/20 bg-card p-4">
-						<div class="mb-3">
-							<span class="font-mono text-xs text-primary">{entry.key}</span>
-						</div>
+					<Card class="border-warning/20">
+						<CardContent class="p-4">
+							<div class="mb-3 flex items-start justify-between gap-2">
+								<span class="break-all font-mono text-xs text-brand">{entry.key}</span>
+								{#if entry.status === 'partial'}
+									<Badge variant="warning" class="shrink-0 text-xs">partial</Badge>
+								{:else}
+									<Badge variant="danger" class="shrink-0 text-xs">missing</Badge>
+								{/if}
+							</div>
 
-						{#if editingKey === entry.key}
-							<div class="space-y-2">
-								{#each ['id', 'en'] as lang}
-									<div>
-										<label class="mb-1 block text-xs text-muted-foreground">{LANG_LABELS[lang]}</label>
-										<input
-											type="text"
-											bind:value={editValues[lang]}
-											placeholder={lang === 'id' ? 'Nilai Indonesia...' : 'English value...'}
-											class="w-full rounded border border-border bg-secondary px-2.5 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-										/>
+							{#if editingKey === entry.key}
+								<div class="space-y-2">
+									{#each (['id', 'en'] as const) as lang}
+										<div class="space-y-1">
+											<span class="text-xs font-medium text-muted-foreground">
+												{lang === 'id' ? 'Indonesian' : 'English'}
+											</span>
+											<Input
+												bind:value={editValues[lang]}
+												placeholder={lang === 'id' ? 'Nilai Indonesia...' : 'English value...'}
+												class="h-8 text-sm"
+											/>
+										</div>
+									{/each}
+									<div class="flex gap-2 pt-1">
+										<Button size="sm" class="flex-1" onclick={() => saveEdit(entry.key)}>
+											Save
+										</Button>
+										<Button variant="outline" size="sm" onclick={() => (editingKey = null)}>
+											Cancel
+										</Button>
 									</div>
-								{/each}
-								<div class="flex gap-2 pt-1">
-									<button
-										onclick={() => saveEdit(entry.key)}
-										class="flex-1 rounded bg-primary py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
-									>
-										Save
-									</button>
-									<button
-										onclick={() => (editingKey = null)}
-										class="rounded border border-border px-3 py-1.5 text-xs text-muted-foreground hover:bg-accent"
-									>
-										Cancel
-									</button>
 								</div>
-							</div>
-						{:else}
-							<div class="space-y-1.5">
-								{#each ['id', 'en'] as lang}
-									<div class="flex items-start gap-2">
-										<span class="mt-0.5 text-xs font-medium uppercase text-muted-foreground w-5 shrink-0">{lang}</span>
-										{#if entry.values[lang as 'id' | 'en']}
-											<span class="text-sm text-foreground">{entry.values[lang as 'id' | 'en']}</span>
-										{:else}
-											<span class="text-sm text-red-400 italic">missing</span>
-										{/if}
-									</div>
-								{/each}
-							</div>
-							<button
-								onclick={() => startEdit(entry.key, entry.values)}
-								class="mt-3 w-full rounded border border-border py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
-							>
-								Edit
-							</button>
-						{/if}
-					</div>
+							{:else}
+								<div class="space-y-1.5">
+									{#each (['id', 'en'] as const) as lang}
+										<div class="flex items-start gap-2">
+											<span class="mt-0.5 w-6 shrink-0 text-xs font-bold uppercase text-muted-foreground">{lang}</span>
+											{#if entry.values[lang]}
+												<span class="text-sm text-foreground">{entry.values[lang]}</span>
+											{:else}
+												<span class="text-sm italic text-danger/70">missing</span>
+											{/if}
+										</div>
+									{/each}
+								</div>
+								<Button
+									variant="outline"
+									size="sm"
+									class="mt-3 w-full"
+									onclick={() => startEdit(entry.key, entry.values)}
+								>
+									<Pencil class="size-3.5" />
+									Edit Translation
+								</Button>
+							{/if}
+						</CardContent>
+					</Card>
 				{/each}
 			</div>
 		{/if}
