@@ -30,6 +30,15 @@ export interface TranslationStats {
 
 export type ViewMode = 'dashboard' | 'editor' | 'missing';
 
+export type ChangeType = 'added' | 'modified' | 'deleted';
+
+export interface ChangeEntry {
+	key: string;
+	type: ChangeType;
+	before: Record<Language, string>;
+	after: Record<Language, string>;
+}
+
 export interface ImportedData {
 	id: Record<string, unknown>;
 	en: Record<string, unknown>;
