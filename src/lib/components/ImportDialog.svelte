@@ -48,7 +48,7 @@
 			<Dialog.Description>Paste JSON content or upload .json files</Dialog.Description>
 		</Dialog.Header>
 
-		<div class="grid grid-cols-2 gap-4 py-2">
+		<div class="grid grid-cols-1 gap-4 py-2 sm:grid-cols-2">
 			{#each ([
 				{ lang: 'id' as const, label: 'Indonesian (id.json)', get text() { return idText; }, set(v: string) { idText = v; } },
 				{ lang: 'en' as const, label: 'English (en.json)', get text() { return enText; }, set(v: string) { enText = v; } }

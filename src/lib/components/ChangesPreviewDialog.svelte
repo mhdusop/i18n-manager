@@ -30,7 +30,7 @@
 </script>
 
 <Dialog.Root {open} onOpenChange={(v: string) => !v && handleClose()}>
-	<Dialog.Content class="flex h-[80vh] max-h-[80vh] w-full max-w-2xl flex-col gap-0 p-0">
+	<Dialog.Content class="flex h-[90vh] max-h-[90vh] w-full max-w-2xl flex-col gap-0 p-0 sm:h-[80vh] sm:max-h-[80vh]">
 		<Dialog.Header class="border-b border-border px-5 py-4">
 			<Dialog.Title>Preview Changes</Dialog.Title>
 			<Dialog.Description>

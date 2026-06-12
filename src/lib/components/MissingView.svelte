@@ -23,11 +23,10 @@
 </script>
 
 <div class="flex h-full flex-col overflow-hidden">
-	<!-- Header -->
-	<div class="border-b border-border bg-card/30 px-6 py-4">
+	<div class="border-b border-border bg-card/30 px-4 py-3 md:px-6 md:py-4">
 		<div class="flex items-center justify-between">
 			<div>
-				<h1 class="text-lg font-semibold text-foreground">Missing Translations</h1>
+				<h1 class="text-base font-semibold text-foreground md:text-lg">Missing Translations</h1>
 				<p class="mt-0.5 text-sm text-muted-foreground">
 					{translations.missingKeys.length} key{translations.missingKeys.length !== 1 ? 's' : ''} need attention
 				</p>
@@ -38,8 +37,7 @@
 		</div>
 	</div>
 
-	<!-- Content -->
-	<div class="flex-1 overflow-y-auto p-6">
+	<div class="flex-1 overflow-y-auto p-4 md:p-6">
 		{#if translations.missingKeys.length === 0}
 			<div class="flex h-48 flex-col items-center justify-center gap-3 text-center">
 				<div class="flex size-14 items-center justify-center rounded-full bg-success/10">
@@ -51,7 +49,8 @@
 				</div>
 			</div>
 		{:else}
-			<div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+			<!-- 1-col on mobile, 2-col on md, 3-col on xl -->
+			<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
 				{#each translations.missingKeys as entry}
 					<Card class="border-warning/20">
 						<CardContent class="p-4">
@@ -71,20 +70,14 @@
 											<span class="text-xs font-medium text-muted-foreground">
 												{lang === 'id' ? 'Indonesian' : 'English'}
 											</span>
-											<Input
-												bind:value={editValues[lang]}
+											<Input bind:value={editValues[lang]}
 												placeholder={lang === 'id' ? 'Nilai Indonesia...' : 'English value...'}
-												class="h-8 text-sm"
-											/>
+												class="h-8 text-sm" />
 										</div>
 									{/each}
 									<div class="flex gap-2 pt-1">
-										<Button size="sm" class="flex-1" onclick={() => saveEdit(entry.key)}>
-											Save
-										</Button>
-										<Button variant="outline" size="sm" onclick={() => (editingKey = null)}>
-											Cancel
-										</Button>
+										<Button size="sm" class="flex-1" onclick={() => saveEdit(entry.key)}>Save</Button>
+										<Button variant="outline" size="sm" onclick={() => (editingKey = null)}>Cancel</Button>
 									</div>
 								</div>
 							{:else}
@@ -100,14 +93,9 @@
 										</div>
 									{/each}
 								</div>
-								<Button
-									variant="outline"
-									size="sm"
-									class="mt-3 w-full"
-									onclick={() => startEdit(entry.key, entry.values)}
-								>
-									<Pencil class="size-3.5" />
-									Edit Translation
+								<Button variant="outline" size="sm" class="mt-3 w-full"
+									onclick={() => startEdit(entry.key, entry.values)}>
+									<Pencil class="size-3.5" />Edit Translation
 								</Button>
 							{/if}
 						</CardContent>
