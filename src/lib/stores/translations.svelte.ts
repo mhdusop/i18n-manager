@@ -1,5 +1,6 @@
 import type { Language, Namespace, TranslationStats, ViewMode } from '$lib/types';
-import { buildNamespaces, computeStats, flattenJson } from '$lib/utils';
+import type { ChangeEntry } from '$lib/types';
+import { buildNamespaces, computeStats, flattenJson, unflattenJson } from '$lib/utils';
 
 const LANGUAGES: Language[] = ['id', 'en'];
 
@@ -80,6 +81,10 @@ function createTranslationsStore() {
 	let searchQuery = $state('');
 	let filterStatus = $state<'all' | 'missing' | 'complete'>('all');
 	let isLoaded = $state(false);
+	let projectName = $state<string | null>(null);
+	let projectPath = $state<string | null>(null);
+	// snapshot of values at last load/save — used to compute diff
+	let originalFlat = $state<Record<string, Record<Language, string>>>({});
 
 	function load(idJson: Record<string, unknown>, enJson: Record<string, unknown>) {
 		const idFlat = flattenJson(idJson);
@@ -88,6 +93,11 @@ function createTranslationsStore() {
 		stats = computeStats(namespaces, LANGUAGES);
 		isLoaded = true;
 		if (namespaces.length > 0) selectedNamespace = namespaces[0].id;
+		// snapshot original state
+		const allKeys = new Set([...Object.keys(idFlat), ...Object.keys(enFlat)]);
+		originalFlat = Object.fromEntries(
+			[...allKeys].map((k) => [k, { id: idFlat[k] ?? '', en: enFlat[k] ?? '' }])
+		);
 	}
 
 	function loadSample() {
@@ -143,6 +153,112 @@ function createTranslationsStore() {
 		return JSON.stringify(flat, null, 2);
 	}
 
+	async function loadFromServer(): Promise<{ ok: boolean; error?: string }> {
+		try {
+			const res = await fetch('/api/files');
+			if (!res.ok) {
+				const body = await res.json().catch(() => ({}));
+				return { ok: false, error: body.message ?? `HTTP ${res.status}` };
+			}
+			const data = await res.json();
+			load(data.id, data.en);
+			projectName = data.projectName ?? null;
+			projectPath = data.projectPath ?? null;
+			// persist to localStorage so refresh doesn't lose data
+			try {
+				localStorage.setItem('i18n_data', JSON.stringify({ id: data.id, en: data.en, projectName: data.projectName, projectPath: data.projectPath }));
+			} catch { /* quota exceeded — ignore */ }
+			return { ok: true };
+		} catch (e) {
+			return { ok: false, error: String(e) };
+		}
+	}
+
+	function loadFromLocalStorage(): boolean {
+		try {
+			const raw = localStorage.getItem('i18n_data');
+			if (!raw) return false;
+			const { id, en, projectName: pn, projectPath: pp } = JSON.parse(raw);
+			load(id, en);
+			projectName = pn ?? null;
+			projectPath = pp ?? null;
+			return true;
+		} catch {
+			return false;
+		}
+	}
+
+	async function saveToServer(): Promise<{ ok: boolean; error?: string }> {
+		const buildNested = (lang: Language) => {
+			const flat: Record<string, string> = {};
+			for (const ns of namespaces) {
+				for (const entry of ns.keys) {
+					if (entry.values[lang]) flat[entry.key] = entry.values[lang];
+				}
+			}
+			return unflattenJson(flat);
+		};
+
+		try {
+			const res = await fetch('/api/files', {
+				method: 'PUT',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ id: buildNested('id'), en: buildNested('en') })
+			});
+			if (!res.ok) {
+				const body = await res.json().catch(() => ({}));
+				return { ok: false, error: body.message ?? `HTTP ${res.status}` };
+			}
+			// reset snapshot so changes list clears
+			const newFlat: Record<string, Record<Language, string>> = {};
+			for (const ns of namespaces) {
+				for (const entry of ns.keys) {
+					newFlat[entry.key] = { id: entry.values.id, en: entry.values.en };
+				}
+			}
+			originalFlat = newFlat;
+			// update localStorage cache
+			try {
+				const idNested = buildNested('id');
+				const enNested = buildNested('en');
+				localStorage.setItem('i18n_data', JSON.stringify({ id: idNested, en: enNested, projectName, projectPath }));
+			} catch { /* ignore */ }
+			return { ok: true };
+		} catch (e) {
+			return { ok: false, error: String(e) };
+		}
+	}
+
+	const changes = $derived.by((): import('$lib/types').ChangeEntry[] => {
+		const result: import('$lib/types').ChangeEntry[] = [];
+		const currentFlat: Record<string, Record<Language, string>> = {};
+
+		for (const ns of namespaces) {
+			for (const entry of ns.keys) {
+				currentFlat[entry.key] = { id: entry.values.id, en: entry.values.en };
+			}
+		}
+
+		// modified or added
+		for (const [key, current] of Object.entries(currentFlat)) {
+			const orig = originalFlat[key];
+			if (!orig) {
+				result.push({ key, type: 'added', before: { id: '', en: '' }, after: current });
+			} else if (orig.id !== current.id || orig.en !== current.en) {
+				result.push({ key, type: 'modified', before: orig, after: current });
+			}
+		}
+
+		// deleted
+		for (const key of Object.keys(originalFlat)) {
+			if (!currentFlat[key]) {
+				result.push({ key, type: 'deleted', before: originalFlat[key], after: { id: '', en: '' } });
+			}
+		}
+
+		return result.sort((a, b) => a.key.localeCompare(b.key));
+	});
+
 	const filteredKeys = $derived.by(() => {
 		const ns = namespaces.find((n) => n.id === selectedNamespace);
 		if (!ns) return [];
@@ -179,12 +295,18 @@ function createTranslationsStore() {
 		get isLoaded() { return isLoaded; },
 		get filteredKeys() { return filteredKeys; },
 		get missingKeys() { return missingKeys; },
+		get changes() { return changes; },
+		get projectName() { return projectName; },
+		get projectPath() { return projectPath; },
 		load,
 		loadSample,
 		updateValue,
 		deleteKey,
 		addKey,
-		exportJson
+		exportJson,
+		loadFromServer,
+		loadFromLocalStorage,
+		saveToServer
 	};
 }
 

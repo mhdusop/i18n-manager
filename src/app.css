@@ -2,35 +2,118 @@
 
 @theme {
 	--font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+	--font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
 
-	--color-background: hsl(222.2 84% 4.9%);
-	--color-foreground: hsl(210 40% 98%);
-	--color-card: hsl(222.2 84% 4.9%);
-	--color-card-foreground: hsl(210 40% 98%);
-	--color-popover: hsl(222.2 84% 4.9%);
-	--color-popover-foreground: hsl(210 40% 98%);
-	--color-primary: hsl(217.2 91.2% 59.8%);
-	--color-primary-foreground: hsl(222.2 47.4% 11.2%);
-	--color-secondary: hsl(217.2 32.6% 17.5%);
-	--color-secondary-foreground: hsl(210 40% 98%);
-	--color-muted: hsl(217.2 32.6% 17.5%);
-	--color-muted-foreground: hsl(215 20.2% 65.1%);
-	--color-accent: hsl(217.2 32.6% 17.5%);
-	--color-accent-foreground: hsl(210 40% 98%);
-	--color-destructive: hsl(0 62.8% 30.6%);
-	--color-destructive-foreground: hsl(210 40% 98%);
-	--color-border: hsl(217.2 32.6% 17.5%);
-	--color-input: hsl(217.2 32.6% 17.5%);
-	--color-ring: hsl(224.3 76.3% 48%);
+	/* ── Light mode defaults ─────────────────────────────────────── */
+	--color-background: #ffffff;
+	--color-foreground: #0a0a0f;
+
+	--color-card: #ffffff;
+	--color-card-foreground: #0a0a0f;
+
+	--color-popover: #ffffff;
+	--color-popover-foreground: #0a0a0f;
+
+	--color-muted: #f3f4f8;
+	--color-muted-foreground: #6b7284;
+
+	--color-border: #e2e3ef;
+	--color-input: #e2e3ef;
+	--color-ring: #5b4ef5;
+
+	--color-primary: #5b4ef5;
+	--color-primary-foreground: #ffffff;
+
+	--color-secondary: #f3f4f8;
+	--color-secondary-foreground: #0a0a0f;
+
+	--color-accent: #ededf8;
+	--color-accent-foreground: #0a0a0f;
+
+	--color-destructive: #e53e3e;
+	--color-destructive-foreground: #ffffff;
+
+	--color-brand: #5b4ef5;
+	--color-brand-foreground: #ffffff;
+
+	--color-success: #16a34a;
+	--color-warning: #d97706;
+	--color-danger: #e53e3e;
+
 	--radius: 0.5rem;
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
 }
 
+/* ── Dark mode overrides ─────────────────────────────────────────── */
+@layer base {
+	.dark {
+		--color-background: #0c0c0f;
+		--color-foreground: #ececf0;
+
+		--color-card: #131317;
+		--color-card-foreground: #ececf0;
+
+		--color-popover: #131317;
+		--color-popover-foreground: #ececf0;
+
+		--color-muted: #1c1c24;
+		--color-muted-foreground: #8a8aaa;
+
+		--color-border: #25252f;
+		--color-input: #25252f;
+		--color-ring: #7c6cf8;
+
+		--color-primary: #7c6cf8;
+		--color-primary-foreground: #ffffff;
+
+		--color-secondary: #1c1c24;
+		--color-secondary-foreground: #ececf0;
+
+		--color-accent: #222230;
+		--color-accent-foreground: #ececf0;
+
+		--color-destructive: #f87171;
+		--color-destructive-foreground: #0c0c0f;
+
+		--color-brand: #7c6cf8;
+		--color-brand-foreground: #ffffff;
+
+		--color-success: #34d399;
+		--color-warning: #fbbf24;
+		--color-danger: #f87171;
+	}
+}
+
+/* ── Base styles ─────────────────────────────────────────────────── */
 * {
 	border-color: var(--color-border);
+	box-sizing: border-box;
+}
+
+html {
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
 }
 
 body {
 	background-color: var(--color-background);
 	color: var(--color-foreground);
 	font-family: var(--font-sans);
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+/* ── Scrollbar ───────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+	background: var(--color-border);
+	border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+	background: var(--color-muted-foreground);
+	opacity: 0.4;
 }
